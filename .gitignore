@@ -1,0 +1,17 @@
+# Secrets et données personnelles : jamais dans git
+.env
+data/
+jarvis/credentials.json
+jarvis/token.json
+*credentials*.json
+*token*.json
+session_secret
+
+# Environnement Python, caches
+.venv/
+__pycache__/
+*.pyc
+
+# Voix Piper (lourdes, se retéléchargent)
+voices/
+*.onnx

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02050b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jarvis">
+  <title>J.A.R.V.I.S.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- ============ BARRE DU HAUT ============ -->
+  <header class="topbar">
+    <div class="logo">
+      <button class="round-btn" id="side-toggle" title="Afficher / masquer le panneau latéral">☰</button>
+      <div class="logo-mark" aria-hidden="true"><i></i></div>
+      <div>
+        <div class="logo-title">J.A.R.V.I.S.</div>
+        <div class="logo-sub">Holonet · liaison sécurisée</div>
+      </div>
+      <div class="remote-badge" id="remote-badge" hidden title="Tu utilises Jarvis à distance : le calcul et les commandes d'ordinateur se font sur ton PC">📡<span class="rb-text"> À distance</span><span class="rb-long"> · actions sur le PC</span></div>
+    </div>
+
+    <div class="widgets">
+      <div class="widget">
+        <div class="w-label">Heure locale</div>
+        <div class="w-value mono" id="clock">--:--:--</div>
+        <div class="w-sub" id="date">—</div>
+      </div>
+      <div class="widget clickable" id="weather" data-panel="meteo" title="Météo détaillée (ou dis « ouvre la météo »)">
+        <div class="w-label" id="w-city">Météo</div>
+        <div class="w-value"><span id="w-icon">🛰️</span> <span id="w-temp">--</span></div>
+        <div class="w-sub" id="w-desc">Liaison satellite…</div>
+      </div>
+      <div class="widget gauge clickable" data-panel="systeme" title="Détails du système (ou dis « ouvre le système »)">
+        <div class="w-label">Processeur</div>
+        <div class="bar"><i id="cpu-bar"></i></div>
+        <div class="w-sub mono" id="cpu-val">--%</div>
+      </div>
+      <div class="widget gauge clickable" data-panel="systeme" title="Détails du système (ou dis « ouvre le système »)">
+        <div class="w-label">Mémoire</div>
+        <div class="bar"><i id="ram-bar"></i></div>
+        <div class="w-sub mono" id="ram-val">--%</div>
+      </div>
+      <div class="widget gauge clickable" id="gpu-widget" data-panel="systeme" title="Carte graphique (ou dis « ouvre le système »)">
+        <div class="w-label" id="gpu-name">Carte graphique</div>
+        <div class="bar"><i id="gpu-bar"></i></div>
+        <div class="w-sub mono" id="gpu-val">--</div>
+      </div>
+      <!-- version compacte : processeur, mémoire et GPU dans une seule cellule (petits écrans) -->
+      <div class="widget pc-mini clickable" data-panel="systeme" title="Performances du PC (ou dis « ouvre le système »)">
+        <div class="w-label">Performances PC</div>
+        <div class="pm-row"><span>CPU</span><div class="bar"><i id="pm-cpu"></i></div><b class="mono" id="pm-cpu-v">--</b></div>
+        <div class="pm-row"><span>RAM</span><div class="bar"><i id="pm-ram"></i></div><b class="mono" id="pm-ram-v">--</b></div>
+        <div class="pm-row" id="pm-gpu-row"><span>GPU</span><div class="bar"><i id="pm-gpu"></i></div><b class="mono" id="pm-gpu-v">--</b></div>
+      </div>
+      <div class="widget clickable" id="usage-widget" data-panel="conso" title="Consommation et crédit (ou dis « ouvre la consommation »)">
+        <div class="w-label">Claude · aujourd'hui</div>
+        <div class="w-value mono" id="usage-cost">0,00 $</div>
+        <div class="w-sub mono" id="usage-sub">0 token</div>
+        <div class="w-sub mono credit-line" id="credit-line">crédit : à indiquer</div>
+      </div>
+      <div class="widget links clickable" data-panel="cerveaux" title="État des cerveaux (ou dis « ouvre les cerveaux »)">
+        <div class="w-label">Cerveaux</div>
+        <div class="link-row"><span class="dot" id="dot-claude"></span>Claude</div>
+        <div class="link-row"><span class="dot" id="dot-local"></span>Local</div>
+        <div class="link-row"><span class="dot" id="dot-stt"></span>Whisper</div>
+      </div>
+    </div>
+    <button class="round-btn gear" id="settings-btn" title="Paramètres (ou dis « ouvre les paramètres »)">⚙</button>
+  </header>
+  <div class="side-scrim" id="side-scrim" hidden></div>
+
+  <!-- ============ PANNEAU LATÉRAL ============ -->
+  <aside class="side hud-frame">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="archives" role="tab">Archives</button>
+      <button class="tab" data-tab="stages" role="tab">Stages</button>
+      <button class="tab" data-tab="systems" role="tab">Systèmes</button>
+      <button class="tab" data-tab="log" role="tab">Journal</button>
+    </nav>
+
+    <section class="tab-panel active" id="tab-archives">
+      <button class="btn-gold" id="new-conv">+ Nouvelle conversation</button>
+      <ul class="conv-list" id="conv-list"></ul>
+    </section>
+
+    <section class="tab-panel" id="tab-stages">
+      <div class="stage-stats" id="stage-stats"></div>
+      <ul class="stage-list" id="stage-list"></ul>
+      <p class="hint">Dis par exemple : « J'ai postulé chez Michelin pour un stage dev web », « Prépare-moi l'entretien avec Capgemini » ou « privé: regarde si des entreprises m'ont répondu ».</p>
+    </section>
+
+    <section class="tab-panel" id="tab-systems">
+      <h3>Agents <button class="mini" id="reload" title="Recharger les plugins">↻</button></h3>
+      <ul class="list" id="agents"></ul>
+      <h3>Skills</h3>
+      <ul class="list" id="skills"></ul>
+      <h3>Outils</h3>
+      <ul class="list" id="tools"></ul>
+      <ul class="list errors" id="plugin-errors"></ul>
+    </section>
+
+    <section class="tab-panel" id="tab-log">
+      <ul class="activity" id="activity"></ul>
+    </section>
+  </aside>
+
+  <!-- ============ CENTRE ============ -->
+  <main class="main">
+    <!-- ============ VUE GRAPHE (cerveau de Jarvis) ============ -->
+    <div class="graph-view" id="graph-view" hidden>
+      <div class="graph-canvas" id="graph-canvas"></div>
+      <div class="graph-labels" id="graph-labels"></div>
+      <aside class="g-panel hud-frame">
+        <div class="g-title">Cerveau de Jarvis</div>
+        <div class="g-sub" id="g-count">—</div>
+        <input class="g-search" id="g-search" placeholder="Chercher dans le cerveau…" autocomplete="off">
+        <h4>Inspecteur</h4>
+        <div class="g-inspector" id="g-inspector">Clique sur un nœud : lui et ses connexions s'allument, les détails apparaissent ici.</div>
+        <h4>Top hubs</h4>
+        <ul class="g-hubs" id="g-hubs"></ul>
+        <h4>Forces</h4>
+        <label class="g-range">Répulsion <input type="range" id="g-repel" min="10" max="400" value="140"></label>
+        <label class="g-range">Longueur des liens <input type="range" id="g-link" min="10" max="200" value="45"></label>
+      </aside>
+      <div class="g-toolbar">
+        <div class="view-switch small" title="Vue en 2D ou en 3D">
+          <span class="vs-label" data-dim="2d">2D</span>
+          <button type="button" role="switch" aria-checked="true" id="g-dim" class="sw" aria-label="Vue 3D"><i></i></button>
+          <span class="vs-label" data-dim="3d">3D</span>
+        </div>
+        <div class="view-switch small" id="g-rotate-wrap" title="Rotation automatique autour de l'axe vertical">
+          <button type="button" role="switch" aria-checked="true" id="g-rotate" class="sw" aria-label="Rotation"><i></i></button>
+          <span class="vs-label" data-rot="1">Rotation</span>
+        </div>
+        <button type="button" class="g-link" id="g-fit" title="Recentrer le graphe">⊙ recentrer</button>
+        <button type="button" class="g-link" id="g-refresh" title="Actualiser le graphe">↻ actualiser</button>
+        <button type="button" class="g-link g-narrow" id="g-panel-btn" title="Inspecteur, recherche et hubs">☰ inspecteur</button>
+        <button type="button" class="g-link g-narrow" id="g-filter-btn" title="Filtrer les types de nœuds">◐ filtre</button>
+      </div>
+      <div class="g-filter hud-frame">
+        <div class="g-ftitle">Filtre</div>
+        <ul id="g-filter"></ul>
+      </div>
+    </div>
+
+    <!-- ============ SCÈNE : réacteur au centre, notes holographiques autour ============ -->
+    <div class="stage" id="stage">
+      <svg class="beams" id="beams" aria-hidden="true"></svg>
+      <div class="core-wrap" id="core-wrap">
+        <div class="holo" id="holo" data-state="idle" title="Clique sur le cœur pour parler">
+          <canvas id="viz" width="520" height="520" aria-hidden="true"></canvas>
+          <div class="ring ring-outer"></div>
+          <div class="ring ring-ticks"></div>
+          <div class="ring ring-dash"></div>
+          <div class="ring ring-inner"></div>
+          <div class="core"></div>
+          <div class="emit-ring" id="emit-ring"></div>
+        </div>
+        <div class="projector" aria-hidden="true"></div>
+        <div class="state-label" id="state-label">EN VEILLE</div>
+        <div class="greeting" id="greeting"></div>
+      </div>
+      <div class="notes-layer" id="notes" aria-live="polite"></div>
+      <div class="note-chips" id="note-chips"></div>
+      <button class="notes-clear" id="notes-clear" title="Supprimer toutes les notes (ou dis « efface toutes les notes »)" hidden><span>🗑</span> Effacer les notes</button>
+    </div>
+
+    <!-- ============ SAISIE (intégrée sous le cœur) ============ -->
+    <form class="composer" id="composer">
+      <div class="view-switch" title="Basculer entre le cœur et le graphe du cerveau (ou dis « ouvre le graphe »)">
+        <span class="vs-label" data-v="main">Cœur</span>
+        <button type="button" role="switch" aria-checked="false" id="view-toggle" class="sw" aria-label="Vue graphe"><i></i></button>
+        <span class="vs-label" data-v="graph">Graphe</span>
+      </div>
+      <div class="brain-bar">
+        <div class="brain-switch" id="brain-switch" role="radiogroup" aria-label="Cerveau" data-mode="auto">
+          <span class="bs-knob" aria-hidden="true"></span>
+          <button type="button" data-mode="auto" class="mode">Auto</button>
+          <button type="button" data-mode="claude" class="mode">Claude</button>
+          <button type="button" data-mode="local" class="mode">🔒 Local</button>
+        </div>
+        <label class="model-pick" title="Modèle utilisé (ou dis « utilise Haiku », « passe sur Mistral »…)">
+          <span class="mp-icon">◈</span>
+          <select id="model-pick" aria-label="Modèle"></select>
+        </label>
+      </div>
+      <div class="input-row">
+        <button type="button" id="mic" class="icon-btn" title="Parler (ou clique sur le cœur, ou Espace)">🎙</button>
+        <input id="input" autocomplete="off" placeholder="Parle-moi, ou écris…">
+        <button type="button" class="icon-btn briefing-btn" id="briefing-btn" title="Briefing du jour">☀</button>
+        <button type="submit" id="send" class="icon-btn send" title="Envoyer">➤</button>
+      </div>
+    </form>
+    <button class="dock-toggle" id="dock-toggle" title="Afficher / masquer la barre de saisie">⌄</button>
+  </main>
+
+  <!-- ============ PARAMÈTRES ============ -->
+  <div class="settings" id="settings" hidden>
+    <div class="settings-panel">
+      <header class="settings-head">
+        <h2>Paramètres</h2>
+        <button class="round-btn" id="settings-close" title="Fermer (Échap)">✕</button>
+      </header>
+      <div class="settings-grid">
+        <section>
+          <h3>Micro &amp; écoute</h3>
+          <div class="voice-box">
+            <label class="mic-pick">Micro
+              <select id="mic-select" aria-label="Micro"></select>
+            </label>
+            <div class="mic-level-row">Niveau <div class="mic-level" id="mic-level"><i></i></div></div>
+            <label><input type="checkbox" id="wake"> Écoute continue (« Jarvis, … »)</label>
+            <label><input type="checkbox" id="tts"> Réponses lues à voix haute</label>
+            <label><input type="checkbox" id="sfx"> Sons d'interface</label>
+            <p class="hint">Astuce : clique sur le cœur pour parler, ou appuie sur Espace.</p>
+          </div>
+        </section>
+
+        <section>
+          <h3>Voix de Jarvis</h3>
+          <div class="voice-box">
+            <select id="voice-select" aria-label="Voix"></select>
+            <label>Hauteur <input type="range" id="voice-pitch" min="0.5" max="1.5" step="0.05"> <span id="pitch-val"></span></label>
+            <label>Vitesse <input type="range" id="voice-rate" min="0.7" max="1.5" step="0.05"> <span id="rate-val"></span></label>
+            <label>Effet IA <input type="range" id="voice-fx" min="0" max="1" step="0.05"> <span id="fx-val"></span></label>
+            <button type="button" class="btn-gold" id="voice-test">▶ Tester</button>
+            <p class="hint">Les voix « Jarvis » sont générées sur ton PC (Piper). Les voix ☁ du navigateur sont lues par Microsoft : en mode privé, Jarvis repasse sur une voix locale.</p>
+          </div>
+        </section>
+
+        <section>
+          <h3>Interface</h3>
+          <div class="voice-box">
+            <label><input type="checkbox" id="pref-side"> Panneau latéral visible</label>
+            <label><input type="checkbox" id="pref-dock"> Barre de saisie visible</label>
+            <label><input type="checkbox" id="auto-briefing"> Briefing automatique le matin</label>
+            <div class="google-row">
+              <div class="hint" id="google-status">Google : vérification…</div>
+              <button type="button" class="btn-gold" id="google-connect" hidden>Connecter Google</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="wide" id="memory-section">
+          <h3>Mémoire de Jarvis · ce qu'il sait de toi</h3>
+          <form class="memory-add" id="memory-add">
+            <input name="text" placeholder="Ajouter un souvenir (ex. « Je révise mieux le matin »)" autocomplete="off">
+            <select name="category" id="memory-cat"></select>
+            <label title="Réservé au modèle local, jamais envoyé à Claude"><input type="checkbox" name="sensitive"> 🔒 sensible</label>
+            <button class="btn-gold">Retenir</button>
+          </form>
+          <ul class="memory-list" id="memory-list"></ul>
+          <p class="hint">Jarvis retient de lui-même ce que tu lui confies de durable (« noté »). Les souvenirs 🔒 sensibles (santé, argent, intime) ne sont utilisés que par le modèle local : ils ne partent jamais chez Claude. Clique sur le cadenas pour changer, sur ✕ pour oublier. À la voix : « oublie que… », « qu'est-ce que tu sais sur moi ? ».</p>
+        </section>
+
+        <section>
+          <h3>Modèles principaux de Jarvis</h3>
+          <div class="voice-box">
+            <label class="mic-pick">☁ Claude (modes Auto et Claude)
+              <select id="main-claude"></select>
+            </label>
+            <div class="hint" id="main-claude-desc"></div>
+            <label class="mic-pick">💻 Local (mode Local et demandes privées)
+              <select id="main-local"></select>
+            </label>
+            <div class="hint" id="main-local-desc"></div>
+          </div>
+        </section>
+
+        <section class="wide">
+          <h3>Modèle de chaque agent</h3>
+          <ul class="list brains" id="agent-brains"></ul>
+          <p class="hint">« Auto » = le cerveau prévu pour l'agent, avec le modèle principal ci-dessus. Choisis un modèle précis pour adapter chaque agent à sa tâche (ex. Haiku pour le briefing, Opus pour le dev, Mistral pour le courrier). Les agents privés (🔒) ne peuvent utiliser que des modèles locaux.</p>
+        </section>
+
+        <section class="wide">
+          <h3>Consommation Claude</h3>
+          <div class="usage-box" id="usage-box"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+  <script src="/static/vendor/force-graph.min.js"></script>
+  <script src="/static/vendor/3d-force-graph.min.js"></script>
+  <script src="/static/app.js"></script>
+  <script src="/static/graph.js"></script>
+  <script type="module" src="/static/holo3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Lexique de prononciation de Jarvis
+# -----------------------------------
+# Format :   mot ou expression = façon de l'écrire pour que la voix le prononce bien
+# Ça ne change QUE la voix : à l'écran, le texte reste écrit normalement.
+# Majuscules/minuscules ignorées. Clique sur ↻ (onglet Systèmes) après modification.
+#
+# Astuce : écris « à la française » ce que tu veux entendre (ou = u, è = e ouvert,
+# y = j basque/espagnol doux, rr = r roulé approximatif…).
+
+# Prénom basque : le J se prononce comme un Y
+Julen = Youlène
+
+# Séries espagnoles (pour éviter l'accent français)
+La casa de papel = La cassa dé papél
+Las chicas del cable = Lass tchicass dél cablé
+La que se avecina = La qué sé avécina
+
+# Exemples à adapter :
+# Euskadi = Éouskadi
+# Donostia = Donostia
